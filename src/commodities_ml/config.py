@@ -97,6 +97,7 @@ class ModelConfig:
 class OutputConfig:
     """Output directory and artifact persistence settings."""
 
+    reports_dir: str = "reports"
     output_dir: str = "outputs"
     save_models: bool = True
     save_predictions: bool = True
@@ -201,6 +202,7 @@ def load_config(path: str | Path) -> PipelineConfig:
 
     out_raw = raw.get("output", {})
     out_cfg = OutputConfig(
+        reports_dir=str(out_raw.get("reports_dir", "reports")),
         output_dir=str(out_raw.get("output_dir", "outputs")),
         save_models=bool(out_raw.get("save_models", True)),
         save_predictions=bool(out_raw.get("save_predictions", True)),

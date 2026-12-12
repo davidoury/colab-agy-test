@@ -19,6 +19,7 @@ A modular `scikit-learn` machine learning codebase that forecasts **forward 5-da
 colab-agy-test/
 ├── configs/
 │   └── default.yaml               # Data URLs, feature windows, CV & model settings
+├── reports/                       # Tracked lightweight evaluation summaries (JSON/CSV)
 ├── scripts/
 │   └── run_pipeline.py            # CLI entry point
 ├── src/
@@ -48,7 +49,7 @@ Run the test suite:
 pytest
 ```
 
-Run the end-to-end pipeline (downloads and caches EIA Excel workbooks into `data/raw/` and saves metrics, predictions, and fitted models to `outputs/`):
+Run the end-to-end pipeline (downloads and caches EIA Excel workbooks into gitignored `data/raw/`, writes lightweight metrics summaries to `reports/`, and writes binary predictions & fitted models to gitignored `outputs/`):
 
 ```bash
 python scripts/run_pipeline.py --config configs/default.yaml
@@ -58,5 +59,6 @@ commodities-ml --config configs/default.yaml
 
 Optional CLI flags:
 - `--force-refresh`: Re-download EIA workbooks instead of reading from local cache.
-- `--output-dir <path>`: Write metrics, predictions, and models to a custom directory.
+- `--reports-dir <path>`: Write lightweight JSON/CSV metric reports to a custom directory.
+- `--output-dir <path>`: Write binary predictions and serialized models to a custom directory.
 - `--log-level DEBUG|INFO|WARNING|ERROR`: Control logging verbosity.

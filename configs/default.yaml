@@ -61,6 +61,7 @@ models:
     random_state: 42
 
 output:
+  reports_dir: "reports"
   output_dir: "outputs"
   save_models: true
   save_predictions: true

@@ -1,0 +1,711 @@
+{
+  "metadata": {
+    "n_raw_rows": 57819,
+    "n_model_rows": 57227,
+    "n_dev_rows": 53155,
+    "n_test_rows": 4032,
+    "commodities": [
+      "henry_hub_ng",
+      "wti_crude"
+    ],
+    "contract_ranks": [
+      "C1",
+      "C2",
+      "C3",
+      "C4"
+    ],
+    "dev_date_range": [
+      "1995-04-05",
+      "2022-03-18"
+    ],
+    "test_date_range": [
+      "2022-03-28",
+      "2024-03-28"
+    ],
+    "target_column": "target_fwd_log_return_5d",
+    "horizon_days": 5,
+    "purge_gap_days": 5,
+    "n_numeric_features": 31,
+    "n_categorical_features": 2,
+    "numeric_features": [
+      "ret_1d",
+      "ret_2d",
+      "ret_5d",
+      "ret_10d",
+      "ret_21d",
+      "ret_63d",
+      "vol_5d",
+      "vol_21d",
+      "vol_63d",
+      "vol_ratio_5_21",
+      "price_to_sma_20d",
+      "price_to_sma_60d",
+      "price_zscore_63d",
+      "drawdown_63d",
+      "curve_slope_c2_c1",
+      "curve_slope_c4_c1",
+      "curve_slope_c4_c1_chg_5d",
+      "curve_curvature",
+      "spread_vs_front",
+      "peer_c1_ret_1d",
+      "peer_c1_ret_5d",
+      "peer_c1_ret_21d",
+      "peer_c1_vol_21d",
+      "cross_log_ratio_c1",
+      "cross_log_ratio_zscore_63d",
+      "cross_corr_21d",
+      "cross_corr_63d",
+      "doy_sin",
+      "doy_cos",
+      "dow_sin",
+      "dow_cos"
+    ],
+    "categorical_features": [
+      "commodity",
+      "contract_rank"
+    ]
+  },
+  "cv_metrics": {
+    "dummy_zero": {
+      "folds": [
+        {
+          "fold": 1,
+          "train_end_date": "1999-10-05",
+          "val_start_date": "1999-10-13",
+          "val_end_date": "2004-04-26",
+          "n_samples": 8582.0,
+          "rmse": 0.06433943398605182,
+          "mae": 0.04855228063817046,
+          "r2": -0.001878594175618975,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        {
+          "fold": 2,
+          "train_end_date": "2004-04-19",
+          "val_start_date": "2004-04-27",
+          "val_end_date": "2008-10-22",
+          "n_samples": 8889.0,
+          "rmse": 0.05909652092216716,
+          "mae": 0.044651881127587056,
+          "r2": -0.0006330223671102697,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        {
+          "fold": 3,
+          "train_end_date": "2008-10-15",
+          "val_start_date": "2008-10-23",
+          "val_end_date": "2013-04-16",
+          "n_samples": 9008.0,
+          "rmse": 0.05693133153885127,
+          "mae": 0.042404777555498124,
+          "r2": -2.2664076869904903e-05,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        {
+          "fold": 4,
+          "train_end_date": "2013-04-09",
+          "val_start_date": "2013-04-17",
+          "val_end_date": "2017-10-13",
+          "n_samples": 9008.0,
+          "rmse": 0.048548355744786977,
+          "mae": 0.036607876110036186,
+          "r2": -0.001568828294887581,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        {
+          "fold": 5,
+          "train_end_date": "2017-10-05",
+          "val_start_date": "2017-10-16",
+          "val_end_date": "2022-03-18",
+          "n_samples": 8991.0,
+          "rmse": 0.06690740157803313,
+          "mae": 0.04440390228426707,
+          "r2": -0.0017874430113375972,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        }
+      ],
+      "oof_metrics": {
+        "overall": {
+          "all": {
+            "n_samples": 44478.0,
+            "rmse": 0.059459061933599074,
+            "mae": 0.04327010462333915,
+            "r2": -0.00026177667182580855,
+            "directional_accuracy": null,
+            "spearman_ic": null,
+            "diagnostic_gross_sharpe": null
+          }
+        },
+        "by_commodity": {
+          "henry_hub_ng": {
+            "n_samples": 22214.0,
+            "rmse": 0.0657398100033597,
+            "mae": 0.04923332851510861,
+            "r2": -5.903766459258719e-05,
+            "directional_accuracy": null,
+            "spearman_ic": null,
+            "diagnostic_gross_sharpe": null
+          },
+          "wti_crude": {
+            "n_samples": 22264.0,
+            "rmse": 0.05244810219227788,
+            "mae": 0.03732027280822206,
+            "r2": -0.0007311388966835253,
+            "directional_accuracy": null,
+            "spearman_ic": null,
+            "diagnostic_gross_sharpe": null
+          }
+        },
+        "by_contract_rank": {
+          "C1": {
+            "n_samples": 11147.0,
+            "rmse": 0.06670612150801816,
+            "mae": 0.04797647813754407,
+            "r2": -0.00022596906555372165,
+            "directional_accuracy": null,
+            "spearman_ic": null,
+            "diagnostic_gross_sharpe": null
+          },
+          "C2": {
+            "n_samples": 11118.0,
+            "rmse": 0.06095967224464225,
+            "mae": 0.04462275802772762,
+            "r2": -0.0002410502624341504,
+            "directional_accuracy": null,
+            "spearman_ic": null,
+            "diagnostic_gross_sharpe": null
+          },
+          "C3": {
+            "n_samples": 11163.0,
+            "rmse": 0.056738318902087394,
+            "mae": 0.04170471880940464,
+            "r2": -0.000280203734867035,
+            "directional_accuracy": null,
+            "spearman_ic": null,
+            "diagnostic_gross_sharpe": null
+          },
+          "C4": {
+            "n_samples": 11050.0,
+            "rmse": 0.052446065610112974,
+            "mae": 0.038742833648508154,
+            "r2": -0.00032742107289296385,
+            "directional_accuracy": null,
+            "spearman_ic": null,
+            "diagnostic_gross_sharpe": null
+          }
+        }
+      }
+    },
+    "ridge": {
+      "folds": [
+        {
+          "fold": 1,
+          "train_end_date": "1999-10-05",
+          "val_start_date": "1999-10-13",
+          "val_end_date": "2004-04-26",
+          "n_samples": 8582.0,
+          "rmse": 0.0636539861461938,
+          "mae": 0.04821503529465404,
+          "r2": 0.019354959384027204,
+          "directional_accuracy": 0.5499883477044978,
+          "spearman_ic": 0.1644829849600795,
+          "diagnostic_gross_sharpe": 0.9059324242015332,
+          "selected_alpha": 1000.0
+        },
+        {
+          "fold": 2,
+          "train_end_date": "2004-04-19",
+          "val_start_date": "2004-04-27",
+          "val_end_date": "2008-10-22",
+          "n_samples": 8889.0,
+          "rmse": 0.059074299800385796,
+          "mae": 0.044746705539860515,
+          "r2": 0.00011934029417859371,
+          "directional_accuracy": 0.5280683991450107,
+          "spearman_ic": 0.06917215373181002,
+          "diagnostic_gross_sharpe": 0.5836221304560297,
+          "selected_alpha": 1000.0
+        },
+        {
+          "fold": 3,
+          "train_end_date": "2008-10-15",
+          "val_start_date": "2008-10-23",
+          "val_end_date": "2013-04-16",
+          "n_samples": 9008.0,
+          "rmse": 0.05781215911945138,
+          "mae": 0.043773586244614,
+          "r2": -0.03120625484109585,
+          "directional_accuracy": 0.49433836589698044,
+          "spearman_ic": 0.01801706537998889,
+          "diagnostic_gross_sharpe": 0.19936207941954118,
+          "selected_alpha": 1000.0
+        },
+        {
+          "fold": 4,
+          "train_end_date": "2013-04-09",
+          "val_start_date": "2013-04-17",
+          "val_end_date": "2017-10-13",
+          "n_samples": 9008.0,
+          "rmse": 0.04867465685054851,
+          "mae": 0.03675306812822964,
+          "r2": -0.00678687515970311,
+          "directional_accuracy": 0.5265319715808171,
+          "spearman_ic": 0.07647614830641287,
+          "diagnostic_gross_sharpe": 0.3377388282484696,
+          "selected_alpha": 1000.0
+        },
+        {
+          "fold": 5,
+          "train_end_date": "2017-10-05",
+          "val_start_date": "2017-10-16",
+          "val_end_date": "2022-03-18",
+          "n_samples": 8991.0,
+          "rmse": 0.06652406898550266,
+          "mae": 0.044337096146833975,
+          "r2": 0.00965875552837736,
+          "directional_accuracy": 0.522411300189078,
+          "spearman_ic": 0.05625950683630496,
+          "diagnostic_gross_sharpe": 0.32368479224472435,
+          "selected_alpha": 1000.0
+        }
+      ],
+      "oof_metrics": {
+        "overall": {
+          "all": {
+            "n_samples": 44478.0,
+            "rmse": 0.05941838099836601,
+            "mae": 0.043517105816118104,
+            "r2": 0.0011064811837729893,
+            "directional_accuracy": 0.5240118710373668,
+            "spearman_ic": 0.05579802954506785,
+            "diagnostic_gross_sharpe": 0.4722066156340415
+          }
+        },
+        "by_commodity": {
+          "henry_hub_ng": {
+            "n_samples": 22214.0,
+            "rmse": 0.06541331841258703,
+            "mae": 0.04924407181195118,
+            "r2": 0.009849724493428802,
+            "directional_accuracy": 0.5247141442333664,
+            "spearman_ic": 0.08704465513500909,
+            "diagnostic_gross_sharpe": 0.5657740425756773
+          },
+          "wti_crude": {
+            "n_samples": 22264.0,
+            "rmse": 0.052762357998663495,
+            "mae": 0.037803001314167146,
+            "r2": -0.012759323596421401,
+            "directional_accuracy": 0.5233111749910169,
+            "spearman_ic": 0.026298741221363955,
+            "diagnostic_gross_sharpe": 0.362228507006112
+          }
+        },
+        "by_contract_rank": {
+          "C1": {
+            "n_samples": 11147.0,
+            "rmse": 0.06641767819997704,
+            "mae": 0.048154068805399644,
+            "r2": 0.008405464223907866,
+            "directional_accuracy": 0.5252534314165246,
+            "spearman_ic": 0.07352985717452763,
+            "diagnostic_gross_sharpe": 0.5442140465300663
+          },
+          "C2": {
+            "n_samples": 11118.0,
+            "rmse": 0.060783657247992784,
+            "mae": 0.04477928577968447,
+            "r2": 0.005526803942690228,
+            "directional_accuracy": 0.5260838280266235,
+            "spearman_ic": 0.06938508089970903,
+            "diagnostic_gross_sharpe": 0.5404477473417447
+          },
+          "C3": {
+            "n_samples": 11163.0,
+            "rmse": 0.05674922432494622,
+            "mae": 0.04193906007002258,
+            "r2": -0.0006647596098205977,
+            "directional_accuracy": 0.5282630117351966,
+            "spearman_ic": 0.05107357690729168,
+            "diagnostic_gross_sharpe": 0.5021011333738685
+          },
+          "C4": {
+            "n_samples": 11050.0,
+            "rmse": 0.052822059090782705,
+            "mae": 0.03916367426744951,
+            "r2": -0.014721820414849374,
+            "directional_accuracy": 0.5163800904977376,
+            "spearman_ic": 0.027950541848566476,
+            "diagnostic_gross_sharpe": 0.27643025651347425
+          }
+        }
+      }
+    },
+    "hist_gbm": {
+      "folds": [
+        {
+          "fold": 1,
+          "train_end_date": "1999-10-05",
+          "val_start_date": "1999-10-13",
+          "val_end_date": "2004-04-26",
+          "n_samples": 8582.0,
+          "rmse": 0.0658424760856881,
+          "mae": 0.04989656598431231,
+          "r2": -0.04923540091753664,
+          "directional_accuracy": 0.5286646469354462,
+          "spearman_ic": 0.10930609990722558,
+          "diagnostic_gross_sharpe": 0.6276403395091005
+        },
+        {
+          "fold": 2,
+          "train_end_date": "2004-04-19",
+          "val_start_date": "2004-04-27",
+          "val_end_date": "2008-10-22",
+          "n_samples": 8889.0,
+          "rmse": 0.059297687857226916,
+          "mae": 0.045425322065627535,
+          "r2": -0.007457007332518861,
+          "directional_accuracy": 0.5115311058611768,
+          "spearman_ic": 0.0723153596887108,
+          "diagnostic_gross_sharpe": 0.512809457072314
+        },
+        {
+          "fold": 3,
+          "train_end_date": "2008-10-15",
+          "val_start_date": "2008-10-23",
+          "val_end_date": "2013-04-16",
+          "n_samples": 9008.0,
+          "rmse": 0.05999766915402014,
+          "mae": 0.04591132793912445,
+          "r2": -0.1106466668115218,
+          "directional_accuracy": 0.4863454706927176,
+          "spearman_ic": -0.024195905248081188,
+          "diagnostic_gross_sharpe": 0.17652150503927172
+        },
+        {
+          "fold": 4,
+          "train_end_date": "2013-04-09",
+          "val_start_date": "2013-04-17",
+          "val_end_date": "2017-10-13",
+          "n_samples": 9008.0,
+          "rmse": 0.049239469815795835,
+          "mae": 0.03718047575931671,
+          "r2": -0.030287627204815593,
+          "directional_accuracy": 0.49322824156305506,
+          "spearman_ic": 0.01662155934730646,
+          "diagnostic_gross_sharpe": -0.14751325429271323
+        },
+        {
+          "fold": 5,
+          "train_end_date": "2017-10-05",
+          "val_start_date": "2017-10-16",
+          "val_end_date": "2022-03-18",
+          "n_samples": 8991.0,
+          "rmse": 0.06705356036342118,
+          "mae": 0.04480258291279339,
+          "r2": -0.0061690199143531466,
+          "directional_accuracy": 0.521632743854966,
+          "spearman_ic": 0.055158349007725566,
+          "diagnostic_gross_sharpe": 0.2887874268632126
+        }
+      ],
+      "oof_metrics": {
+        "overall": {
+          "all": {
+            "n_samples": 44478.0,
+            "rmse": 0.060565288158811986,
+            "mae": 0.04459078663166543,
+            "r2": -0.03782742425856345,
+            "directional_accuracy": 0.5080714060884033,
+            "spearman_ic": 0.03806053408652054,
+            "diagnostic_gross_sharpe": 0.3079003854882005
+          }
+        },
+        "by_commodity": {
+          "henry_hub_ng": {
+            "n_samples": 22214.0,
+            "rmse": 0.0664476083400686,
+            "mae": 0.05012988087036081,
+            "r2": -0.0217095614867322,
+            "directional_accuracy": 0.5160709462501125,
+            "spearman_ic": 0.06346136504205115,
+            "diagnostic_gross_sharpe": 0.4024895828387956
+          },
+          "wti_crude": {
+            "n_samples": 22264.0,
+            "rmse": 0.05406201526629136,
+            "mae": 0.03906413196860491,
+            "r2": -0.06326696060355608,
+            "directional_accuracy": 0.500089831117499,
+            "spearman_ic": 0.018550642827858625,
+            "diagnostic_gross_sharpe": 0.19419254858952326
+          }
+        },
+        "by_contract_rank": {
+          "C1": {
+            "n_samples": 11147.0,
+            "rmse": 0.06749911358641546,
+            "mae": 0.049155830456365214,
+            "r2": -0.024148385805329742,
+            "directional_accuracy": 0.5054274692742442,
+            "spearman_ic": 0.045825831809300825,
+            "diagnostic_gross_sharpe": 0.32700101223845246
+          },
+          "C2": {
+            "n_samples": 11118.0,
+            "rmse": 0.062108168589658425,
+            "mae": 0.04593378666386561,
+            "r2": -0.038285703161798024,
+            "directional_accuracy": 0.5061162079510704,
+            "spearman_ic": 0.0377815835943965,
+            "diagnostic_gross_sharpe": 0.29219674571232096
+          },
+          "C3": {
+            "n_samples": 11163.0,
+            "rmse": 0.057733852829771885,
+            "mae": 0.042937789570616884,
+            "r2": -0.035690106444086434,
+            "directional_accuracy": 0.5148257636835976,
+            "spearman_ic": 0.04279955408569257,
+            "diagnostic_gross_sharpe": 0.35257839172683453
+          },
+          "C4": {
+            "n_samples": 11050.0,
+            "rmse": 0.054040073241789076,
+            "mae": 0.04030430593669299,
+            "r2": -0.062057925011688386,
+            "directional_accuracy": 0.5058823529411764,
+            "spearman_ic": 0.025856450921837287,
+            "diagnostic_gross_sharpe": 0.25846615510253823
+          }
+        }
+      }
+    }
+  },
+  "test_metrics": {
+    "dummy_zero": {
+      "overall": {
+        "all": {
+          "n_samples": 4032.0,
+          "rmse": 0.07742349646983207,
+          "mae": 0.057976951263780226,
+          "r2": -0.005263973994939164,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        }
+      },
+      "by_commodity": {
+        "henry_hub_ng": {
+          "n_samples": 2016.0,
+          "rmse": 0.0986126519161605,
+          "mae": 0.07782661659603239,
+          "r2": -0.00930277538545976,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        "wti_crude": {
+          "n_samples": 2016.0,
+          "rmse": 0.0475850868790881,
+          "mae": 0.038127285931528074,
+          "r2": -0.0013355647892108191,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        }
+      },
+      "by_contract_rank": {
+        "C1": {
+          "n_samples": 1008.0,
+          "rmse": 0.08390070261553932,
+          "mae": 0.0630094832635398,
+          "r2": -0.006009154400491656,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        "C2": {
+          "n_samples": 1008.0,
+          "rmse": 0.0793817660504556,
+          "mae": 0.05973829979067038,
+          "r2": -0.0055208554515038255,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        "C3": {
+          "n_samples": 1008.0,
+          "rmse": 0.07578436872771495,
+          "mae": 0.05658895208367958,
+          "r2": -0.004634830991031125,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        },
+        "C4": {
+          "n_samples": 1008.0,
+          "rmse": 0.06995375614166618,
+          "mae": 0.052571069917231164,
+          "r2": -0.004923548515881837,
+          "directional_accuracy": null,
+          "spearman_ic": null,
+          "diagnostic_gross_sharpe": null
+        }
+      }
+    },
+    "ridge": {
+      "overall": {
+        "all": {
+          "n_samples": 4032.0,
+          "rmse": 0.07662064309445538,
+          "mae": 0.057885785772829684,
+          "r2": 0.015476371019027546,
+          "directional_accuracy": 0.5215773809523809,
+          "spearman_ic": 0.10467305762896234,
+          "diagnostic_gross_sharpe": 0.6467582824547518
+        }
+      },
+      "by_commodity": {
+        "henry_hub_ng": {
+          "n_samples": 2016.0,
+          "rmse": 0.09750235841307409,
+          "mae": 0.07795575541911187,
+          "r2": 0.013297036537245122,
+          "directional_accuracy": 0.529265873015873,
+          "spearman_ic": 0.17374287265316354,
+          "diagnostic_gross_sharpe": 0.8529943760166023
+        },
+        "wti_crude": {
+          "n_samples": 2016.0,
+          "rmse": 0.04727299440805783,
+          "mae": 0.03781581612654746,
+          "r2": 0.011756119872336712,
+          "directional_accuracy": 0.5138888888888888,
+          "spearman_ic": 0.10885340113122911,
+          "diagnostic_gross_sharpe": 0.34100401696783705
+        }
+      },
+      "by_contract_rank": {
+        "C1": {
+          "n_samples": 1008.0,
+          "rmse": 0.08294981529010383,
+          "mae": 0.0627760368638714,
+          "r2": 0.016664804485572615,
+          "directional_accuracy": 0.5337301587301587,
+          "spearman_ic": 0.12706833035905069,
+          "diagnostic_gross_sharpe": 0.8243715317366506
+        },
+        "C2": {
+          "n_samples": 1008.0,
+          "rmse": 0.07828371236234016,
+          "mae": 0.059531804668042435,
+          "r2": 0.022104619749160226,
+          "directional_accuracy": 0.503968253968254,
+          "spearman_ic": 0.11169419087500096,
+          "diagnostic_gross_sharpe": 0.5387381897264747
+        },
+        "C3": {
+          "n_samples": 1008.0,
+          "rmse": 0.07487486687344805,
+          "mae": 0.05652681526402967,
+          "r2": 0.019334080126869657,
+          "directional_accuracy": 0.5238095238095238,
+          "spearman_ic": 0.10630163196404029,
+          "diagnostic_gross_sharpe": 0.7768624330166221
+        },
+        "C4": {
+          "n_samples": 1008.0,
+          "rmse": 0.06976843574011911,
+          "mae": 0.05270848629537519,
+          "r2": 0.00039385438652572713,
+          "directional_accuracy": 0.5248015873015873,
+          "spearman_ic": 0.07174305558387056,
+          "diagnostic_gross_sharpe": 0.4228249942323444
+        }
+      },
+      "selected_alpha": 1000.0
+    },
+    "hist_gbm": {
+      "overall": {
+        "all": {
+          "n_samples": 4032.0,
+          "rmse": 0.08041917657085958,
+          "mae": 0.06114080190092233,
+          "r2": -0.0845605472283455,
+          "directional_accuracy": 0.48487103174603174,
+          "spearman_ic": -0.00803102966330499,
+          "diagnostic_gross_sharpe": 0.21080384648079153
+        }
+      },
+      "by_commodity": {
+        "henry_hub_ng": {
+          "n_samples": 2016.0,
+          "rmse": 0.10284420216637019,
+          "mae": 0.08328090367766887,
+          "r2": -0.09778127340541887,
+          "directional_accuracy": 0.498015873015873,
+          "spearman_ic": 0.04971734640838201,
+          "diagnostic_gross_sharpe": 0.4057621999187727
+        },
+        "wti_crude": {
+          "n_samples": 2016.0,
+          "rmse": 0.0485546908283119,
+          "mae": 0.03900070012417579,
+          "r2": -0.04255816644333277,
+          "directional_accuracy": 0.47172619047619047,
+          "spearman_ic": -0.09463594893719504,
+          "diagnostic_gross_sharpe": -0.15395308384064466
+        }
+      },
+      "by_contract_rank": {
+        "C1": {
+          "n_samples": 1008.0,
+          "rmse": 0.08817153382176429,
+          "mae": 0.06643380907067346,
+          "r2": -0.11103445852361071,
+          "directional_accuracy": 0.503968253968254,
+          "spearman_ic": 0.014543056250969978,
+          "diagnostic_gross_sharpe": 0.31292049312866016
+        },
+        "C2": {
+          "n_samples": 1008.0,
+          "rmse": 0.08226370538253677,
+          "mae": 0.06277576903375646,
+          "r2": -0.0798566428005496,
+          "directional_accuracy": 0.49503968253968256,
+          "spearman_ic": -0.00390664652086305,
+          "diagnostic_gross_sharpe": 0.26244328388197263
+        },
+        "C3": {
+          "n_samples": 1008.0,
+          "rmse": 0.07809697045820954,
+          "mae": 0.05948554813402779,
+          "r2": -0.06688431558645314,
+          "directional_accuracy": 0.48412698412698413,
+          "spearman_ic": -0.004242736037821432,
+          "diagnostic_gross_sharpe": 0.2542522127152687
+        },
+        "C4": {
+          "n_samples": 1008.0,
+          "rmse": 0.0723070013680734,
+          "mae": 0.0558680813652316,
+          "r2": -0.07367205202275406,
+          "directional_accuracy": 0.45634920634920634,
+          "spearman_ic": -0.042162765317971994,
+          "diagnostic_gross_sharpe": -0.015325772131863449
+        }
+      }
+    }
+  }
+}

@@ -93,6 +93,11 @@ def run_pipeline(
 ) -> PipelineRunResult:
     """Execute ingestion, feature engineering, purged CV, test evaluation, and artifact saving."""
     root_dir = Path(base_dir) if base_dir is not None else Path.cwd()
+    reports_dir = (
+        Path(config.output.reports_dir)
+        if Path(config.output.reports_dir).is_absolute()
+        else root_dir / config.output.reports_dir
+    )
     output_dir = (
         Path(config.output.output_dir)
         if Path(config.output.output_dir).is_absolute()
@@ -267,8 +272,8 @@ def run_pipeline(
         test_metrics[model_name] = test_sliced
         fitted_models[model_name] = final_pipe
 
-    # Persist artifacts
-    output_dir.mkdir(parents=True, exist_ok=True)
+    # Persist lightweight summary reports (git-trackable)
+    reports_dir.mkdir(parents=True, exist_ok=True)
     summary_payload = _serialize_summary(
         {
             "metadata": metadata,
@@ -276,7 +281,7 @@ def run_pipeline(
             "test_metrics": test_metrics,
         }
     )
-    (output_dir / "metrics_summary.json").write_text(
+    (reports_dir / "metrics_summary.json").write_text(
         json.dumps(summary_payload, indent=2),
         encoding="utf-8",
     )
@@ -289,8 +294,12 @@ def run_pipeline(
         test_overall = test_metrics[model_name]["overall"]["all"]
         test_rows.append({"model": model_name, **test_overall})
 
-    pd.DataFrame(cv_rows).to_csv(output_dir / "cv_summary.csv", index=False)
-    pd.DataFrame(test_rows).to_csv(output_dir / "test_summary.csv", index=False)
+    pd.DataFrame(cv_rows).to_csv(reports_dir / "cv_summary.csv", index=False)
+    pd.DataFrame(test_rows).to_csv(reports_dir / "test_summary.csv", index=False)
+
+    # Persist binary predictions and serialized models (gitignored)
+    if config.output.save_predictions or config.output.save_models:
+        output_dir.mkdir(parents=True, exist_ok=True)
 
     if config.output.save_predictions:
         test_predictions.to_parquet(output_dir / "test_predictions.parquet", index=False)

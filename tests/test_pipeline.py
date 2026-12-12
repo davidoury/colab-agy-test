@@ -55,7 +55,12 @@ def test_end_to_end_pipeline_smoke_on_synthetic_panel(
             ridge=RidgeConfig(alpha=10.0, alpha_grid=(1.0, 10.0), tune_alpha=True),
             hist_gbm=HistGBMConfig(max_iter=20, max_depth=3, min_samples_leaf=10, random_state=7),
         ),
-        output=OutputConfig(output_dir=str(tmp_path / "outputs"), save_models=True, save_predictions=True),
+        output=OutputConfig(
+            reports_dir=str(tmp_path / "reports"),
+            output_dir=str(tmp_path / "outputs"),
+            save_models=True,
+            save_predictions=True,
+        ),
     )
 
     result = run_pipeline(cfg, base_dir=tmp_path, panel_df=synthetic_panel)
@@ -79,10 +84,11 @@ def test_end_to_end_pipeline_smoke_on_synthetic_panel(
             "C4",
         }
 
+    reports_dir = tmp_path / "reports"
     out_dir = tmp_path / "outputs"
-    assert (out_dir / "metrics_summary.json").exists()
-    assert (out_dir / "cv_summary.csv").exists()
-    assert (out_dir / "test_summary.csv").exists()
+    assert (reports_dir / "metrics_summary.json").exists()
+    assert (reports_dir / "cv_summary.csv").exists()
+    assert (reports_dir / "test_summary.csv").exists()
     assert (out_dir / "test_predictions.parquet").exists()
     assert (out_dir / "models" / "ridge.joblib").exists()
     assert (out_dir / "models" / "hist_gbm.joblib").exists()

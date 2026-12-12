@@ -84,10 +84,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to YAML pipeline configuration (default: configs/default.yaml).",
     )
     parser.add_argument(
+        "--reports-dir",
+        type=Path,
+        default=None,
+        help="Optional override for lightweight summary reports directory (JSON/CSV).",
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         default=None,
-        help="Optional override for output directory.",
+        help="Optional override for binary artifacts directory (predictions/models).",
     )
     parser.add_argument(
         "--force-refresh",
@@ -119,6 +125,11 @@ def main(argv: list[str] | None = None) -> int:
         cfg = dataclasses.replace(
             cfg,
             data=dataclasses.replace(cfg.data, force_refresh=True),
+        )
+    if args.reports_dir is not None:
+        cfg = dataclasses.replace(
+            cfg,
+            output=dataclasses.replace(cfg.output, reports_dir=str(args.reports_dir)),
         )
     if args.output_dir is not None:
         cfg = dataclasses.replace(
