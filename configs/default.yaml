@@ -1,0 +1,66 @@
+# Default configuration for the EIA Commodities Panel ML Pipeline
+
+data:
+  cache_dir: "data/raw"
+  start_date: "1995-01-01"
+  end_date: null
+  timeout_seconds: 30
+  force_refresh: false
+  commodities:
+    wti_crude:
+      url: "https://www.eia.gov/dnav/pet/xls/PET_PRI_FUT_S1_D.xls"
+      sheet_name: "Data 1"
+      filename: "PET_PRI_FUT_S1_D.xls"
+      contracts:
+        C1: "RCLC1"
+        C2: "RCLC2"
+        C3: "RCLC3"
+        C4: "RCLC4"
+    henry_hub_ng:
+      url: "https://www.eia.gov/dnav/ng/xls/NG_PRI_FUT_S1_D.xls"
+      sheet_name: "Data 2"
+      filename: "NG_PRI_FUT_S1_D.xls"
+      contracts:
+        C1: "RNGC1"
+        C2: "RNGC2"
+        C3: "RNGC3"
+        C4: "RNGC4"
+
+target:
+  horizon_days: 5
+  max_calendar_gap_days: 14
+  column_name: "target_fwd_log_return_5d"
+
+features:
+  return_lags: [1, 2, 5, 10, 21, 63]
+  volatility_windows: [5, 21, 63]
+  ma_windows: [20, 60]
+  cross_corr_windows: [21, 63]
+  zscore_window: 63
+  drawdown_window: 63
+  min_history_rows: 65
+
+validation:
+  n_splits: 5
+  purge_gap_days: 5
+  test_dates: 504  # ~2 trading years untouched out-of-time test holdout
+
+models:
+  winsor_lower_quantile: 0.005
+  winsor_upper_quantile: 0.995
+  ridge:
+    alpha: 100.0
+    alpha_grid: [1.0, 10.0, 100.0, 1000.0]
+    tune_alpha: true
+  hist_gbm:
+    max_iter: 200
+    learning_rate: 0.03
+    max_depth: 4
+    min_samples_leaf: 50
+    l2_regularization: 5.0
+    random_state: 42
+
+output:
+  output_dir: "outputs"
+  save_models: true
+  save_predictions: true
