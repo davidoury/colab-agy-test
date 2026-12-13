@@ -72,6 +72,42 @@ def _select_ridge_alpha(
     return best_alpha
 
 
+CORE_METRIC_KEYS: tuple[str, ...] = (
+    "rmse",
+    "mae",
+    "r2",
+    "directional_accuracy",
+    "spearman_ic",
+    "diagnostic_gross_sharpe",
+)
+
+
+def _compute_metric_gap(
+    train_metrics: dict[str, float],
+    val_metrics: dict[str, float],
+) -> dict[str, float]:
+    """Compute Train - Validation generalization gap for each core metric."""
+    gap: dict[str, float] = {}
+    for key in CORE_METRIC_KEYS:
+        tr_val = train_metrics.get(key, float("nan"))
+        va_val = val_metrics.get(key, float("nan"))
+        if np.isfinite(tr_val) and np.isfinite(va_val):
+            gap[key] = float(tr_val - va_val)
+        else:
+            gap[key] = float("nan")
+    return gap
+
+
+def _mean_metrics(metric_dicts: list[dict[str, float]], include_n: bool = False) -> dict[str, float]:
+    """Compute unweighted fold-mean across a list of metric dictionaries."""
+    keys = (("n_samples",) if include_n else ()) + CORE_METRIC_KEYS
+    averaged: dict[str, float] = {}
+    for key in keys:
+        vals = [d.get(key, float("nan")) for d in metric_dicts]
+        averaged[key] = float(np.mean(vals)) if all(np.isfinite(v) for v in vals) else float("nan")
+    return averaged
+
+
 def _serialize_summary(summary: dict[str, Any]) -> dict[str, Any]:
     """Convert NaN floats to None for standards-compliant JSON output."""
     def _clean(obj: Any) -> Any:
@@ -182,6 +218,11 @@ def run_pipeline(
     for model_name, base_pipe in base_pipelines.items():
         logger.info("Running purged walk-forward CV for model '%s'...", model_name)
         fold_records: list[dict[str, Any]] = []
+        fold_train_metrics: list[dict[str, float]] = []
+        fold_val_metrics: list[dict[str, float]] = []
+        fold_gap_metrics: list[dict[str, float]] = []
+        train_y_parts: list[np.ndarray] = []
+        train_pred_parts: list[np.ndarray] = []
         oof_frames: list[pd.DataFrame] = []
 
         for fold_idx, (tr_idx, va_idx) in enumerate(cv.split(X_dev, y_dev, groups=dates_dev), start=1):
@@ -204,18 +245,36 @@ def run_pipeline(
                 pipe.set_params(model__alpha=chosen_alpha)
 
             pipe.fit(X_dev.iloc[tr_idx], y_dev.iloc[tr_idx])
+            tr_preds = pipe.predict(X_dev.iloc[tr_idx])
             va_preds = pipe.predict(X_dev.iloc[va_idx])
+
+            train_m = compute_regression_metrics(
+                y_dev.iloc[tr_idx],
+                tr_preds,
+                horizon_days=config.target.horizon_days,
+            )
             fold_m = compute_regression_metrics(
                 y_dev.iloc[va_idx],
                 va_preds,
                 horizon_days=config.target.horizon_days,
             )
+            gap_m = _compute_metric_gap(train_m, fold_m)
+
+            fold_train_metrics.append(train_m)
+            fold_val_metrics.append(fold_m)
+            fold_gap_metrics.append(gap_m)
+            train_y_parts.append(y_dev.iloc[tr_idx].to_numpy())
+            train_pred_parts.append(np.asarray(tr_preds, dtype=float))
+
             record: dict[str, Any] = {
                 "fold": fold_idx,
+                "train_start_date": str(dates_dev.iloc[tr_idx].min().date()),
                 "train_end_date": str(dates_dev.iloc[tr_idx].max().date()),
                 "val_start_date": str(dates_dev.iloc[va_idx].min().date()),
                 "val_end_date": str(dates_dev.iloc[va_idx].max().date()),
                 **fold_m,
+                "train_metrics": train_m,
+                "gap_metrics": gap_m,
             }
             if chosen_alpha is not None:
                 record["selected_alpha"] = chosen_alpha
@@ -232,9 +291,28 @@ def run_pipeline(
             pred_col="pred",
             horizon_days=config.target.horizon_days,
         )
+        pooled_train_m = compute_regression_metrics(
+            np.concatenate(train_y_parts),
+            np.concatenate(train_pred_parts),
+            horizon_days=config.target.horizon_days,
+        )
+        pooled_val_m = cv_sliced["overall"]["all"]
+        train_val_gap_summary = {
+            "fold_mean": {
+                "train": _mean_metrics(fold_train_metrics, include_n=True),
+                "val": _mean_metrics(fold_val_metrics, include_n=True),
+                "gap": _mean_metrics(fold_gap_metrics, include_n=False),
+            },
+            "pooled": {
+                "train": pooled_train_m,
+                "val": pooled_val_m,
+                "gap": _compute_metric_gap(pooled_train_m, pooled_val_m),
+            },
+        }
         cv_metrics[model_name] = {
             "folds": fold_records,
             "oof_metrics": cv_sliced,
+            "train_val_gap_summary": train_val_gap_summary,
         }
 
         # Refit on full development set and evaluate once on untouched out-of-time test holdout
@@ -288,14 +366,45 @@ def run_pipeline(
 
     cv_rows = []
     test_rows = []
+    gap_rows = []
     for model_name in base_pipelines:
         cv_overall = cv_metrics[model_name]["oof_metrics"]["overall"]["all"]
         cv_rows.append({"model": model_name, **cv_overall})
         test_overall = test_metrics[model_name]["overall"]["all"]
         test_rows.append({"model": model_name, **test_overall})
 
+        for fold_rec in cv_metrics[model_name]["folds"]:
+            scope = f"fold_{fold_rec['fold']}"
+            val_part = {"n_samples": fold_rec["n_samples"], **{k: fold_rec[k] for k in CORE_METRIC_KEYS}}
+            gap_rows.append({"model": model_name, "scope": scope, "split": "train", **fold_rec["train_metrics"]})
+            gap_rows.append({"model": model_name, "scope": scope, "split": "val", **val_part})
+            gap_rows.append(
+                {
+                    "model": model_name,
+                    "scope": scope,
+                    "split": "gap",
+                    "n_samples": float("nan"),
+                    **fold_rec["gap_metrics"],
+                }
+            )
+
+        gap_summary = cv_metrics[model_name]["train_val_gap_summary"]
+        for scope in ("fold_mean", "pooled"):
+            for split_name in ("train", "val", "gap"):
+                metrics_part = gap_summary[scope][split_name]
+                gap_rows.append(
+                    {
+                        "model": model_name,
+                        "scope": scope,
+                        "split": split_name,
+                        "n_samples": metrics_part.get("n_samples", float("nan")),
+                        **{k: metrics_part[k] for k in CORE_METRIC_KEYS},
+                    }
+                )
+
     pd.DataFrame(cv_rows).to_csv(reports_dir / "cv_summary.csv", index=False)
     pd.DataFrame(test_rows).to_csv(reports_dir / "test_summary.csv", index=False)
+    pd.DataFrame(gap_rows).to_csv(reports_dir / "cv_train_val_gap.csv", index=False)
 
     # Persist binary predictions and serialized models (gitignored)
     if config.output.save_predictions or config.output.save_models:

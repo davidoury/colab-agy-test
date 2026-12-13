@@ -54,6 +54,15 @@ def _format_summary_table(result: PipelineRunResult) -> str:
     lines.append("--- Purged Walk-Forward CV (Out-of-Fold Overall) ---")
     lines.append(cv_df[cols].to_string(index=False, float_format=lambda v: f"{v:.5f}"))
     lines.append("")
+    gap_df = pd.DataFrame(
+        [
+            {"model": name, **data["train_val_gap_summary"]["fold_mean"]["gap"]}
+            for name, data in result.cv_metrics.items()
+        ]
+    )
+    lines.append("--- Purged Walk-Forward CV Train-Val Gap (Fold Mean: Train - Val) ---")
+    lines.append(gap_df[cols].to_string(index=False, float_format=lambda v: f"{v:.5f}"))
+    lines.append("")
     lines.append("--- Untouched Out-of-Time Test Holdout (Overall) ---")
     lines.append(test_df[cols].to_string(index=False, float_format=lambda v: f"{v:.5f}"))
     lines.append("")

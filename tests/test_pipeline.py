@@ -83,12 +83,30 @@ def test_end_to_end_pipeline_smoke_on_synthetic_panel(
             "C3",
             "C4",
         }
+        cv_model = result.cv_metrics[model_name]
+        assert len(cv_model["folds"]) == 3
+        for fold_rec in cv_model["folds"]:
+            assert "train_metrics" in fold_rec
+            assert "gap_metrics" in fold_rec
+            assert np.isfinite(fold_rec["train_metrics"]["rmse"])
+            assert np.isclose(
+                fold_rec["gap_metrics"]["rmse"],
+                fold_rec["train_metrics"]["rmse"] - fold_rec["rmse"],
+            )
+        gap_summary = cv_model["train_val_gap_summary"]
+        assert set(gap_summary.keys()) == {"fold_mean", "pooled"}
+        assert np.isfinite(gap_summary["fold_mean"]["gap"]["rmse"])
+        assert np.isfinite(gap_summary["pooled"]["gap"]["rmse"])
 
     reports_dir = tmp_path / "reports"
     out_dir = tmp_path / "outputs"
     assert (reports_dir / "metrics_summary.json").exists()
     assert (reports_dir / "cv_summary.csv").exists()
+    assert (reports_dir / "cv_train_val_gap.csv").exists()
     assert (reports_dir / "test_summary.csv").exists()
+    gap_csv = pd.read_csv(reports_dir / "cv_train_val_gap.csv")
+    assert set(gap_csv["split"].unique()) == {"train", "val", "gap"}
+    assert {"fold_1", "fold_2", "fold_3", "fold_mean", "pooled"}.issubset(set(gap_csv["scope"].unique()))
     assert (out_dir / "test_predictions.parquet").exists()
     assert (out_dir / "models" / "ridge.joblib").exists()
     assert (out_dir / "models" / "hist_gbm.joblib").exists()

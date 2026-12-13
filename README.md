@@ -19,7 +19,12 @@ A modular `scikit-learn` machine learning codebase that forecasts **forward 5-da
 colab-agy-test/
 ├── configs/
 │   └── default.yaml               # Data URLs, feature windows, CV & model settings
-├── reports/                       # Tracked lightweight evaluation summaries (JSON/CSV)
+├── reports/                       # Tracked lightweight evaluation summaries & analysis
+│   ├── metrics_summary.json       # Full metadata, CV folds (train/val/gap), & test slices
+│   ├── cv_summary.csv             # Purged walk-forward CV overall OOF metrics
+│   ├── cv_train_val_gap.csv       # Per-fold, fold-mean, and pooled train/val/gap metrics
+│   ├── test_summary.csv           # Untouched out-of-time test holdout overall metrics
+│   └── analysis_notes.md          # Single persistent log for LLM-based interpretations
 ├── scripts/
 │   └── run_pipeline.py            # CLI entry point
 ├── src/
