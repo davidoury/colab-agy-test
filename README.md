@@ -54,7 +54,7 @@ Run the test suite:
 pytest
 ```
 
-Run the end-to-end pipeline (downloads and caches EIA Excel workbooks into gitignored `data/raw/`, writes lightweight metrics summaries to `reports/`, and writes binary predictions & fitted models to gitignored `outputs/`):
+Run the pipeline in **CV-only mode (default)** during iterative development (downloads/caches EIA Excel workbooks into gitignored `data/raw/` and writes CV metrics to `reports/` without touching the out-of-time test holdout):
 
 ```bash
 python scripts/run_pipeline.py --config configs/default.yaml
@@ -62,7 +62,16 @@ python scripts/run_pipeline.py --config configs/default.yaml
 commodities-ml --config configs/default.yaml
 ```
 
+Once modeling choices are frozen, unlock the final refit and untouched test holdout evaluation (writes `reports/test_summary.csv`, `outputs/test_predictions.parquet`, and `outputs/models/*.joblib`) with `--evaluate-test`:
+
+```bash
+python scripts/run_pipeline.py --config configs/default.yaml --evaluate-test
+# or via the installed console script:
+commodities-ml --config configs/default.yaml --evaluate-test
+```
+
 Optional CLI flags:
+- `--evaluate-test`: Refit on the full development split and evaluate once on the untouched out-of-time test holdout (disabled by default to prevent holdout peeking).
 - `--force-refresh`: Re-download EIA workbooks instead of reading from local cache.
 - `--reports-dir <path>`: Write lightweight JSON/CSV metric reports to a custom directory.
 - `--output-dir <path>`: Write binary predictions and serialized models to a custom directory.

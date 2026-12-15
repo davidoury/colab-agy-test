@@ -27,13 +27,13 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class PipelineRunResult:
-    """Container for dataset metadata, CV results, out-of-time test metrics, and fitted models."""
+    """Container for dataset metadata, CV results, optional out-of-time test metrics, and fitted models."""
 
     metadata: dict[str, Any]
     cv_metrics: dict[str, dict[str, Any]]
-    test_metrics: dict[str, dict[str, Any]]
+    test_metrics: dict[str, dict[str, Any]] | None
     fitted_models: dict[str, Pipeline]
-    test_predictions: pd.DataFrame
+    test_predictions: pd.DataFrame | None
 
 
 def _select_ridge_alpha(
@@ -126,8 +126,9 @@ def run_pipeline(
     config: PipelineConfig,
     base_dir: str | Path | None = None,
     panel_df: pd.DataFrame | None = None,
+    evaluate_test: bool = False,
 ) -> PipelineRunResult:
-    """Execute ingestion, feature engineering, purged CV, test evaluation, and artifact saving."""
+    """Execute ingestion, feature engineering, purged CV, optional test evaluation, and artifact saving."""
     root_dir = Path(base_dir) if base_dir is not None else Path.cwd()
     reports_dir = (
         Path(config.output.reports_dir)
@@ -181,6 +182,7 @@ def run_pipeline(
         "target_column": target_col,
         "horizon_days": config.target.horizon_days,
         "purge_gap_days": config.validation.purge_gap_days,
+        "evaluate_test": bool(evaluate_test),
         "n_numeric_features": len(numeric_cols),
         "n_categorical_features": len(categorical_cols),
         "numeric_features": numeric_cols,
@@ -207,13 +209,22 @@ def run_pipeline(
     y_dev = dev_df[target_col]
     dates_dev = dev_df["date"]
 
-    X_test = test_df[feature_cols]
-    y_test = test_df[target_col]
+    X_test = test_df[feature_cols] if evaluate_test else None
 
     cv_metrics: dict[str, dict[str, Any]] = {}
-    test_metrics: dict[str, dict[str, Any]] = {}
+    test_metrics: dict[str, dict[str, Any]] | None = {} if evaluate_test else None
     fitted_models: dict[str, Pipeline] = {}
-    test_predictions = test_df[["date", "commodity", "contract_rank", "price", target_col]].copy()
+    test_predictions: pd.DataFrame | None = (
+        test_df[["date", "commodity", "contract_rank", "price", target_col]].copy()
+        if evaluate_test
+        else None
+    )
+
+    if not evaluate_test:
+        logger.info(
+            "Running in CV-only mode; skipping final refit and test holdout evaluation "
+            "(pass --evaluate-test to evaluate on test_df)."
+        )
 
     for model_name, base_pipe in base_pipelines.items():
         logger.info("Running purged walk-forward CV for model '%s'...", model_name)
@@ -315,40 +326,42 @@ def run_pipeline(
             "train_val_gap_summary": train_val_gap_summary,
         }
 
-        # Refit on full development set and evaluate once on untouched out-of-time test holdout
-        final_pipe = clone(base_pipe)
-        final_alpha: float | None = None
-        if (
-            model_name == "ridge"
-            and config.models.ridge.tune_alpha
-            and len(config.models.ridge.alpha_grid) > 1
-        ):
-            final_alpha = _select_ridge_alpha(
-                base_pipe=base_pipe,
-                X=X_dev,
-                y=y_dev,
-                dates=dates_dev,
-                alpha_grid=config.models.ridge.alpha_grid,
-                purge_gap=config.validation.purge_gap_days,
-                n_splits=config.validation.n_splits,
+        if evaluate_test:
+            assert X_test is not None and test_metrics is not None and test_predictions is not None
+            # Refit on full development set and evaluate once on untouched out-of-time test holdout
+            final_pipe = clone(base_pipe)
+            final_alpha: float | None = None
+            if (
+                model_name == "ridge"
+                and config.models.ridge.tune_alpha
+                and len(config.models.ridge.alpha_grid) > 1
+            ):
+                final_alpha = _select_ridge_alpha(
+                    base_pipe=base_pipe,
+                    X=X_dev,
+                    y=y_dev,
+                    dates=dates_dev,
+                    alpha_grid=config.models.ridge.alpha_grid,
+                    purge_gap=config.validation.purge_gap_days,
+                    n_splits=config.validation.n_splits,
+                )
+                final_pipe.set_params(model__alpha=final_alpha)
+
+            final_pipe.fit(X_dev, y_dev)
+            preds_test = final_pipe.predict(X_test)
+            pred_col = f"pred_{model_name}"
+            test_predictions[pred_col] = preds_test
+
+            test_sliced = evaluate_predictions_by_slice(
+                test_predictions,
+                y_col=target_col,
+                pred_col=pred_col,
+                horizon_days=config.target.horizon_days,
             )
-            final_pipe.set_params(model__alpha=final_alpha)
-
-        final_pipe.fit(X_dev, y_dev)
-        preds_test = final_pipe.predict(X_test)
-        pred_col = f"pred_{model_name}"
-        test_predictions[pred_col] = preds_test
-
-        test_sliced = evaluate_predictions_by_slice(
-            test_predictions,
-            y_col=target_col,
-            pred_col=pred_col,
-            horizon_days=config.target.horizon_days,
-        )
-        if final_alpha is not None:
-            test_sliced["selected_alpha"] = final_alpha  # type: ignore[assignment]
-        test_metrics[model_name] = test_sliced
-        fitted_models[model_name] = final_pipe
+            if final_alpha is not None:
+                test_sliced["selected_alpha"] = final_alpha  # type: ignore[assignment]
+            test_metrics[model_name] = test_sliced
+            fitted_models[model_name] = final_pipe
 
     # Persist lightweight summary reports (git-trackable)
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -370,8 +383,9 @@ def run_pipeline(
     for model_name in base_pipelines:
         cv_overall = cv_metrics[model_name]["oof_metrics"]["overall"]["all"]
         cv_rows.append({"model": model_name, **cv_overall})
-        test_overall = test_metrics[model_name]["overall"]["all"]
-        test_rows.append({"model": model_name, **test_overall})
+        if evaluate_test and test_metrics is not None:
+            test_overall = test_metrics[model_name]["overall"]["all"]
+            test_rows.append({"model": model_name, **test_overall})
 
         for fold_rec in cv_metrics[model_name]["folds"]:
             scope = f"fold_{fold_rec['fold']}"
@@ -403,17 +417,18 @@ def run_pipeline(
                 )
 
     pd.DataFrame(cv_rows).to_csv(reports_dir / "cv_summary.csv", index=False)
-    pd.DataFrame(test_rows).to_csv(reports_dir / "test_summary.csv", index=False)
+    if evaluate_test:
+        pd.DataFrame(test_rows).to_csv(reports_dir / "test_summary.csv", index=False)
     pd.DataFrame(gap_rows).to_csv(reports_dir / "cv_train_val_gap.csv", index=False)
 
-    # Persist binary predictions and serialized models (gitignored)
-    if config.output.save_predictions or config.output.save_models:
+    # Persist binary predictions and serialized models (gitignored) only when final refit/test ran
+    if evaluate_test and (config.output.save_predictions or config.output.save_models):
         output_dir.mkdir(parents=True, exist_ok=True)
 
-    if config.output.save_predictions:
+    if evaluate_test and config.output.save_predictions and test_predictions is not None:
         test_predictions.to_parquet(output_dir / "test_predictions.parquet", index=False)
 
-    if config.output.save_models:
+    if evaluate_test and config.output.save_models:
         models_dir = output_dir / "models"
         models_dir.mkdir(parents=True, exist_ok=True)
         for model_name, pipe in fitted_models.items():

@@ -43,12 +43,6 @@ def _format_summary_table(result: PipelineRunResult) -> str:
             for name, data in result.cv_metrics.items()
         ]
     )
-    test_df = pd.DataFrame(
-        [
-            {"model": name, **data["overall"]["all"]}
-            for name, data in result.test_metrics.items()
-        ]
-    )
 
     cols = ["model", "rmse", "mae", "r2", "directional_accuracy", "spearman_ic", "diagnostic_gross_sharpe"]
     lines.append("--- Purged Walk-Forward CV (Out-of-Fold Overall) ---")
@@ -63,20 +57,30 @@ def _format_summary_table(result: PipelineRunResult) -> str:
     lines.append("--- Purged Walk-Forward CV Train-Val Gap (Fold Mean: Train - Val) ---")
     lines.append(gap_df[cols].to_string(index=False, float_format=lambda v: f"{v:.5f}"))
     lines.append("")
-    lines.append("--- Untouched Out-of-Time Test Holdout (Overall) ---")
-    lines.append(test_df[cols].to_string(index=False, float_format=lambda v: f"{v:.5f}"))
-    lines.append("")
-    lines.append("--- Test Holdout Breakdown by Commodity ---")
-    by_comm_rows = []
-    for model_name, data in result.test_metrics.items():
-        for comm, metrics in data["by_commodity"].items():
-            by_comm_rows.append({"model": model_name, "commodity": comm, **metrics})
-    by_comm_df = pd.DataFrame(by_comm_rows)
-    lines.append(
-        by_comm_df[["model", "commodity", "rmse", "r2", "directional_accuracy", "spearman_ic"]].to_string(
-            index=False, float_format=lambda v: f"{v:.5f}"
+    if result.test_metrics is not None:
+        test_df = pd.DataFrame(
+            [
+                {"model": name, **data["overall"]["all"]}
+                for name, data in result.test_metrics.items()
+            ]
         )
-    )
+        lines.append("--- Untouched Out-of-Time Test Holdout (Overall) ---")
+        lines.append(test_df[cols].to_string(index=False, float_format=lambda v: f"{v:.5f}"))
+        lines.append("")
+        lines.append("--- Test Holdout Breakdown by Commodity ---")
+        by_comm_rows = []
+        for model_name, data in result.test_metrics.items():
+            for comm, metrics in data["by_commodity"].items():
+                by_comm_rows.append({"model": model_name, "commodity": comm, **metrics})
+        by_comm_df = pd.DataFrame(by_comm_rows)
+        lines.append(
+            by_comm_df[["model", "commodity", "rmse", "r2", "directional_accuracy", "spearman_ic"]].to_string(
+                index=False, float_format=lambda v: f"{v:.5f}"
+            )
+        )
+    else:
+        lines.append("--- Untouched Out-of-Time Test Holdout ---")
+        lines.append("Skipped (CV-only default). Pass --evaluate-test to evaluate the holdout test split.")
     lines.append("=" * 84)
     return "\n".join(lines)
 
@@ -108,6 +112,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--force-refresh",
         action="store_true",
         help="Re-download EIA Excel workbooks instead of using local cache.",
+    )
+    parser.add_argument(
+        "--evaluate-test",
+        action="store_true",
+        help="Refit on full dev split and evaluate once on the untouched out-of-time test holdout (CV-only by default).",
     )
     parser.add_argument(
         "--log-level",
@@ -148,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Resolve relative paths (cache_dir, output_dir) against repo root when default config is used
     base_dir = config_path.parent.parent if config_path.parent.name == "configs" else Path.cwd()
-    result = run_pipeline(cfg, base_dir=base_dir)
+    result = run_pipeline(cfg, base_dir=base_dir, evaluate_test=args.evaluate_test)
     print(_format_summary_table(result))
     return 0
 

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from commodities_ml.cli import _format_summary_table, build_parser
 from commodities_ml.config import (
     DataConfig,
     FeatureConfig,
@@ -42,11 +44,8 @@ def test_config_rejects_purge_gap_smaller_than_horizon() -> None:
         )
 
 
-def test_end_to_end_pipeline_smoke_on_synthetic_panel(
-    synthetic_panel: pd.DataFrame,
-    tmp_path: Path,
-) -> None:
-    cfg = PipelineConfig(
+def _make_smoke_config(tmp_path: Path) -> PipelineConfig:
+    return PipelineConfig(
         data=DataConfig(),
         target=TargetConfig(horizon_days=5, max_calendar_gap_days=14),
         features=FeatureConfig(min_history_rows=65),
@@ -63,8 +62,55 @@ def test_end_to_end_pipeline_smoke_on_synthetic_panel(
         ),
     )
 
+
+def test_cli_evaluate_test_flag_defaults_false() -> None:
+    parser = build_parser()
+    assert parser.parse_args([]).evaluate_test is False
+    assert parser.parse_args(["--evaluate-test"]).evaluate_test is True
+
+
+def test_pipeline_defaults_to_cv_only_without_touching_test_artifacts(
+    synthetic_panel: pd.DataFrame,
+    tmp_path: Path,
+) -> None:
+    cfg = _make_smoke_config(tmp_path)
+
     result = run_pipeline(cfg, base_dir=tmp_path, panel_df=synthetic_panel)
 
+    assert result.metadata["evaluate_test"] is False
+    assert result.test_metrics is None
+    assert result.test_predictions is None
+    assert result.fitted_models == {}
+    assert set(result.cv_metrics.keys()) == {"dummy_zero", "ridge", "hist_gbm"}
+
+    reports_dir = tmp_path / "reports"
+    out_dir = tmp_path / "outputs"
+    assert (reports_dir / "metrics_summary.json").exists()
+    assert (reports_dir / "cv_summary.csv").exists()
+    assert (reports_dir / "cv_train_val_gap.csv").exists()
+    assert not (reports_dir / "test_summary.csv").exists()
+    assert not (out_dir / "test_predictions.parquet").exists()
+    assert not (out_dir / "models").exists()
+
+    summary_json = json.loads((reports_dir / "metrics_summary.json").read_text(encoding="utf-8"))
+    assert summary_json["metadata"]["evaluate_test"] is False
+    assert summary_json["test_metrics"] is None
+
+    table = _format_summary_table(result)
+    assert "--evaluate-test" in table
+
+
+def test_end_to_end_pipeline_smoke_on_synthetic_panel(
+    synthetic_panel: pd.DataFrame,
+    tmp_path: Path,
+) -> None:
+    cfg = _make_smoke_config(tmp_path)
+
+    result = run_pipeline(cfg, base_dir=tmp_path, panel_df=synthetic_panel, evaluate_test=True)
+
+    assert result.metadata["evaluate_test"] is True
+    assert result.test_metrics is not None
+    assert result.test_predictions is not None
     assert set(result.fitted_models.keys()) == {"dummy_zero", "ridge", "hist_gbm"}
     assert set(result.metadata["commodities"]) == {"henry_hub_ng", "wti_crude"}
     assert set(result.metadata["contract_ranks"]) == {"C1", "C2", "C3", "C4"}
@@ -110,3 +156,5 @@ def test_end_to_end_pipeline_smoke_on_synthetic_panel(
     assert (out_dir / "test_predictions.parquet").exists()
     assert (out_dir / "models" / "ridge.joblib").exists()
     assert (out_dir / "models" / "hist_gbm.joblib").exists()
+    table = _format_summary_table(result)
+    assert "Untouched Out-of-Time Test Holdout (Overall)" in table
