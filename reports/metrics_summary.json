@@ -25,6 +25,7 @@
     "target_column": "target_fwd_log_return_5d",
     "horizon_days": 5,
     "purge_gap_days": 5,
+    "evaluate_test": true,
     "n_numeric_features": 31,
     "n_categorical_features": 2,
     "numeric_features": [
